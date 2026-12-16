@@ -25,13 +25,13 @@ jobs:
         with: { context: ., load: true, tags: "hsp-history:test", cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: Check the container starts and answers
         run: |
-          docker run -d --name t -p 8765:8765 -e MCP_TOKEN=workflow-smoke-test hsp-history:test
+          docker run -d --name smoke -p 8765:8765 -e MCP_TOKEN=workflow-smoke-test hsp-history:test
           for i in $(seq 20); do curl -fs localhost:8765/health && break; sleep 1; done
           curl -fsS localhost:8765/workflow-smoke-test/mcp -H 'Content-Type: application/json' \
             -H 'Accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
-            | grep -q '"HSP History"' || { docker logs t; exit 1; }
-          test "$(docker exec t stat -c %u /config/hsp_cache.sqlite)" = 99
+            | grep -q '"HSP History"' || { docker logs smoke; exit 1; }
+          test "$(docker exec smoke stat -c %u /config/hsp_cache.sqlite)" = 99
       - name: Log in to GHCR
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
