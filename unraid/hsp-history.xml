@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>hsp-history</Name>
+  <Repository>ghcr.io/banana-sundae/hsp-history-mcp:latest</Repository>
+  <Registry>https://github.com/Banana-Sundae/hsp-history-mcp/pkgs/container/hsp-history-mcp</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Overview>MCP server for past GB train punctuality (National Rail HSP), queried on demand and cached.</Overview>
+  <WebUI/>
+  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <Config Name="Port" Target="8765" Default="8765" Mode="tcp" Description="Point Nginx Proxy Manager here" Type="Port" Display="always" Required="true" Mask="false">8765</Config>
+  <Config Name="App folder" Target="/config" Default="/mnt/user/appdata/hsp-history" Mode="rw" Description="Holds the cache and the address secret" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/hsp-history</Config>
+  <Config Name="HSP_API_KEY" Target="HSP_API_KEY" Default="" Mode="" Description="Consumer key for the HSP product. Leave blank until approved" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="MCP_TOKEN" Target="MCP_TOKEN" Default="" Mode="" Description="Optional. Secret part of the address; made for you if blank" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="HSP_DAILY_LIMIT" Target="HSP_DAILY_LIMIT" Default="1500" Mode="" Description="This server's own cap on HSP calls per day" Type="Variable" Display="advanced" Required="false" Mask="false">1500</Config>
+</Container>
