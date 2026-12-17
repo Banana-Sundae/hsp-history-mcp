@@ -39,14 +39,15 @@ DATA = Path(os.environ.get("DATA_DIR", Path(__file__).resolve().parent))
 API_KEY = os.environ.get("HSP_API_KEY", "").strip()
 BASE_URL = (
     os.environ.get("HSP_BASE_URL", "").strip()
-    or "https://api1.raildata.org.uk/1010-historical-service-performance-_hsp_v1/api/v1"
+    or "https://api1.raildata.org.uk/1010-historical-service-performance-_hsp_1_1"
 ).rstrip("/")
 PORT = int(os.environ.get("PORT") or 8765)
 DAILY_LIMIT = int(os.environ.get("HSP_DAILY_LIMIT") or 1500)
 WAIT_SECONDS = float(os.environ.get("WAIT_SECONDS") or 40)
 PAUSE = float(os.environ.get("HSP_PAUSE") or 0.3)
 BACKOFF = float(os.environ.get("HSP_BACKOFF") or 2)
-HISTORY_DAYS = 365  # HSP holds about a year
+HISTORY_DAYS = 365  # HSP is meant to hold about a year...
+FIRST_DAY = date(2026, 6, 1)  # ...but records before June 2026 were deleted on 10 December 2026
 SETTLE_DAYS = 3  # answers about days this recent may still change...
 RECENT_TTL = 12 * 3600  # ...so they are asked for again after 12 hours
 LONDON = ZoneInfo("Europe/London")
@@ -65,6 +66,11 @@ class RunError(HspError):
 
 def today() -> date:
     return datetime.now(LONDON).date()
+
+
+def oldest_day() -> date:
+    """The earliest day worth asking HSP about."""
+    return max(today() - timedelta(HISTORY_DAYS), FIRST_DAY)
 
 
 # ---------------------------------------------------------------- cache
@@ -335,8 +341,8 @@ def period(start: str | None, end: str | None, default_days: int) -> tuple[date,
         notes.append("Ends yesterday: HSP is for completed days, so use a live source for today.")
     if first > last:
         raise ToolError("The start date must be before the end date, and in the past.")
-    if first < today() - timedelta(HISTORY_DAYS):
-        notes.append("HSP holds about a year. Older days appear only if already saved here.")
+    if first < oldest_day():
+        notes.append(f"HSP has nothing before {oldest_day()}. Older days appear only if already saved here.")
     return first, last, notes
 
 
@@ -359,7 +365,7 @@ class Search:
                        for t in self.types}
 
     def missing(self):
-        oldest, newest = today() - timedelta(HISTORY_DAYS), today() - timedelta(1)
+        oldest, newest = oldest_day(), today() - timedelta(1)
         for start, end in months(self.first, self.last):
             a, b = max(start, oldest), min(end, newest)
             if a > b:
@@ -450,7 +456,7 @@ def progress(job: Job, finished: bool, **counts) -> dict:
 # ---------------------------------------------------------------- tools
 
 mcp = MCPServer("HSP History", instructions=(
-    "Past punctuality of GB passenger trains, going back about a year, from National Rail's Historical "
+    "Past punctuality of GB passenger trains, from 1 June 2026 and up to a year back, from National Rail's Historical "
     "Service Performance data. Completed days only: use a live rail source for today. Station codes are "
     "three-letter CRS codes. Answers are cached. A first long request can take several minutes, so when "
     "progress.complete is false, say the figures are partial and call again with the same arguments. "
@@ -470,7 +476,7 @@ async def train_history(from_station: str, to_station: str, departure_time: str,
     time_flex_minutes, because booked times move when timetables change (see booked_times_seen).
 
     departure_time: booked public departure from from_station, HH:MM.
-    start_date, end_date: YYYY-MM-DD. Default: the last 90 days up to yesterday. About a year is available.
+    start_date, end_date: YYYY-MM-DD. Default: the last 90 days up to yesterday. Data starts on 2026-06-01.
     include_trips: also list every trip, newest first. trips_by_minutes_late is enough for custom bands.
     """
     frm, to, target = crs(from_station), crs(to_station), need_time(departure_time)

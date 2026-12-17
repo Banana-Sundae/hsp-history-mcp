@@ -73,3 +73,12 @@ def test_history_is_cached(monkeypatch):
 
 def test_months():
     assert len(list(server.months(date(2025, 12, 16), date(2026, 12, 15)))) == 13
+
+
+def test_never_asks_before_the_first_day(monkeypatch):
+    monkeypatch.setattr(server, "today", lambda: date(2026, 12, 17))
+    search = server.Search("NBY", "PAD", 499, 499, date(2025, 12, 17), date(2026, 12, 16), "weekdays")
+    asked = [a for _, a, _ in search.missing()]
+    assert min(asked) == date(2026, 6, 1) and len(asked) == 7
+    monkeypatch.setattr(server, "today", lambda: date(2028, 1, 1))
+    assert server.oldest_day() == date(2027, 1, 1)

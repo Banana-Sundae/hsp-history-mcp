@@ -1,6 +1,6 @@
 # HSP History for Unraid
 
-Gives Claude about a year of past train punctuality, from National Rail's HSP data.
+Gives Claude past train punctuality since 1 June 2026 (up to a year back), from National Rail's HSP data.
 
 ## 1. Install on Unraid
 
@@ -36,7 +36,7 @@ Treat the whole address like a password: anyone who has it can use your HSP allo
 ## 4. When the HSP key arrives
 
 Edit the container, paste the key into `HSP_API_KEY`, press Apply. If the HSP page on raildata.org.uk shows a different
-address from the one at the top of `server.py`, add a variable `HSP_BASE_URL` with that address, up to and including `/api/v1`.
+address from the one at the top of `server.py`, add a variable `HSP_BASE_URL` with that address, leaving off `/serviceMetrics` or `/serviceDetails`.
 
 ## How it treats the API
 
@@ -44,4 +44,4 @@ address from the one at the top of `server.py`, add a variable `HSP_BASE_URL` wi
 - One call at a time, with a pause between them, and longer waits when HSP is busy.
 - A year of one weekday train is about 265 calls the first time, then none except for new days.
 - It stops itself at 1,500 calls a day (`HSP_DAILY_LIMIT`).
-- The cache is `hsp_cache.sqlite`. Keep it: HSP drops days after about a year, but saved ones stay.
+- The cache is `hsp_cache.sqlite`. Keep it: HSP can drop old days (it deleted everything before June 2026), but saved ones stay.
